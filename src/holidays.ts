@@ -58,9 +58,10 @@ export function checkDate(store: HolidayStore, date: string): CheckResult {
 export function getNextHoliday(store: HolidayStore, from: string): NextHolidayResult {
   let found: [string, string] | null = null;
   for (const [date, name] of Object.entries(store.holidays)) {
-    if (date >= from) {
+    // The key order of the stored JSON object need not be chronological.
+    if (date >= from && (!found || date < found[0])) {
       found = [date, name];
-      break;
+      if (date === from) break;
     }
   }
 
