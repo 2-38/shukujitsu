@@ -72,6 +72,9 @@ export function parseShiftJisCsv(
 
   const holidays: Record<string, string> = {};
   for (const [date, name] of entries) {
+    if (holidays[date] !== undefined && holidays[date] !== name) {
+      throw new Error(`Conflicting holiday names for ${date}`);
+    }
     holidays[date] = name;
   }
 

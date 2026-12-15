@@ -172,3 +172,10 @@ describe('syncHolidays', () => {
     expect(cached.count).toBe(730);
   });
 });
+
+it('rejects conflicting names for one date but allows identical CSV rows', () => {
+  const row: [string, string] = ['2026/1/1', '元日'];
+  expect(parseShiftJisCsv(buildShiftJisCsvBuffer([row, row]), 1).count).toBe(1);
+  const conflicting = buildShiftJisCsvBuffer([row, ['2026/01/01', '成人の日']]);
+  expect(() => parseShiftJisCsv(conflicting, 1)).toThrow(/Conflicting.*2026-01-01/);
+});
