@@ -78,3 +78,8 @@ describe('date helpers', () => {
     expect(addCalendarDays('2026-05-01', 0)).toBe('2026-05-01');
   });
 });
+
+it('keeps the sign when counting back to a past holiday across leap day', () => {
+  expect(diffDays('2024-03-01', '2024-02-23')).toBe(-7);
+  expect(diffDays('2024-02-23', '2024-03-01')).toBe(7);
+});
