@@ -95,11 +95,24 @@ export function parseShiftJisCsv(
 export async function readStoreFromKv(kv: KVNamespace): Promise<HolidayStore | null> {
   const raw = await kv.get(KV_KEY);
   if (!raw) return null;
-  const parsed = JSON.parse(raw) as HolidayStore;
-  if (!parsed || typeof parsed !== 'object' || !parsed.holidays) {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
     return null;
   }
-  return parsed;
+  if (
+    !parsed ||
+    typeof parsed !== 'object' ||
+    Array.isArray(parsed) ||
+    !('holidays' in parsed) ||
+    !parsed.holidays ||
+    typeof parsed.holidays !== 'object' ||
+    Array.isArray(parsed.holidays)
+  ) {
+    return null;
+  }
+  return parsed as HolidayStore;
 }
 
 export async function syncHolidays(

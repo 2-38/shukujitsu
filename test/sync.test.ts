@@ -179,3 +179,22 @@ it('rejects conflicting names for one date but allows identical CSV rows', () =>
   const conflicting = buildShiftJisCsvBuffer([row, ['2026/01/01', '成人の日']]);
   expect(() => parseShiftJisCsv(conflicting, 1)).toThrow(/Conflicting.*2026-01-01/);
 });
+
+it('recovers automatically by re-syncing when KV contains corrupt JSON or non-object holidays', async () => {
+  const { kv, env } = createTestEnv();
+  await kv.put(KV_KEY, '{corrupt-json');
+
+  const csvBuffer = buildLargeShiftJisCsvBuffer();
+  const fetchFn = vi.fn<typeof fetch>(async () => new Response(csvBuffer, { status: 200 }));
+
+  const recovered = await getHolidaysStore(env, { fetchFn });
+  expect(fetchFn).toHaveBeenCalledTimes(1);
+  expect(recovered.count).toBe(730);
+  expect(JSON.parse((await kv.get(KV_KEY))!).count).toBe(730);
+
+  // Also reject non-plain-object holidays payload in KV
+  await kv.put(KV_KEY, JSON.stringify({ holidays: [] }));
+  const reRecovered = await getHolidaysStore(env, { fetchFn });
+  expect(fetchFn).toHaveBeenCalledTimes(2);
+  expect(reRecovered.count).toBe(730);
+});
