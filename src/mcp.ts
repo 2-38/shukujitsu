@@ -415,6 +415,9 @@ async function handleJsonRpcMessage(
     };
   }
 
+  if (raw?.id != null && typeof raw.id !== 'string' && typeof raw.id !== 'number') {
+    return { response: jsonRpcError(null, JSONRPC_INVALID_REQUEST, 'Invalid Request: invalid id') };
+  }
   const hasId = Object.prototype.hasOwnProperty.call(raw, 'id') && raw.id !== undefined;
   const id: JsonRpcId =
     typeof raw.id === 'string' || typeof raw.id === 'number' || raw.id === null
