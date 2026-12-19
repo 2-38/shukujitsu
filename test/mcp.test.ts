@@ -585,6 +585,8 @@ describe('Streamable HTTP MCP endpoint (/mcp)', () => {
     for (const badArgs of [
       {},
       { days: 366 },
+      { from: '0000-01-01', days: -1 },
+      { from: '9999-12-31', days: 1 },
       { days: -366 },
       { days: 1.5 },
       { days: '3' },

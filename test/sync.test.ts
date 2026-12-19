@@ -198,3 +198,11 @@ it('recovers automatically by re-syncing when KV contains corrupt JSON or non-ob
   expect(fetchFn).toHaveBeenCalledTimes(2);
   expect(reRecovered.count).toBe(730);
 });
+
+it('preserves four-digit years in imported holiday keys and bounds', () => {
+  const csv = buildShiftJisCsvBuffer([['0099/1/1', '元日'], ['0100/1/1', '元日']]);
+  const result = parseShiftJisCsv(csv, 2);
+  expect(Object.keys(result.holidays)).toEqual(['0099-01-01', '0100-01-01']);
+  expect(result.minDate).toBe('0099-01-01');
+  expect(result.maxDate).toBe('0100-01-01');
+});

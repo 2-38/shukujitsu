@@ -240,6 +240,10 @@ export function createApp(options: AppOptions = {}) {
 
     const store = await getHolidaysStore(c.env, options.syncOptions);
     const result = addBusinessDays(store, from, days);
+    if (result === null) {
+      c.header('Cache-Control', 'no-store');
+      return c.json({ error: 'Business day result is outside years 0000–9999.' }, 400);
+    }
 
     c.header('Cache-Control', isExplicitFrom ? CACHE_LONG : CACHE_SHORT);
     return c.json(result);

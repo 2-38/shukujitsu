@@ -390,6 +390,9 @@ async function executeTool(
 
       const store = await getHolidaysStore(env, options.syncOptions);
       const computed = addBusinessDays(store, from, args.days);
+      if (computed === null) {
+        return { found: true, result: toolError('Business day result is outside years 0000–9999.') };
+      }
       return { found: true, result: toolJson({ ...computed }) };
     }
 
