@@ -89,7 +89,7 @@ export function addBusinessDays(
   store: HolidayStore,
   from: string,
   days: number,
-): AddBusinessDaysResult {
+): AddBusinessDaysResult | null {
   if (!isValidIsoDate(from)) {
     throw new Error(`Invalid ISO date: ${from}`);
   }
@@ -119,6 +119,10 @@ export function addBusinessDays(
   let skippedWeekends = 0;
 
   while (remaining > 0) {
+    // A weekend can take even a one-day adjustment past a year boundary.
+    if ((step < 0 && current === '0000-01-01') || (step > 0 && current === '9999-12-31')) {
+      return null;
+    }
     current = addCalendarDays(current, step);
     const { isWeekend } = getDayOfWeekInfo(current);
     const holidayName = store.holidays[current];

@@ -383,6 +383,9 @@ describe('API endpoints', () => {
     // Invalid params -> 400
     expect((await app.request('/v1/business-days/add', {}, env)).status).toBe(400);
     expect((await app.request('/v1/business-days/add?days=366', {}, env)).status).toBe(400);
+    expect((await app.request('/v1/business-days/add?from=0000-01-01&days=-1', {}, env)).status).toBe(400);
+    expect((await app.request('/v1/business-days/add?from=9999-12-31&days=1', {}, env)).status).toBe(400);
+    expect((await app.request('/v1/business-days/add?from=0000-01-10&days=-1', {}, env)).status).toBe(200);
     expect((await app.request('/v1/business-days/add?days=-366', {}, env)).status).toBe(400);
     expect((await app.request('/v1/business-days/add?days=1.5', {}, env)).status).toBe(400);
     expect((await app.request('/v1/business-days/add?days=abc', {}, env)).status).toBe(400);
