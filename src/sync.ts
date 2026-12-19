@@ -64,7 +64,7 @@ export function parseShiftJisCsv(
       throw new Error(`Empty holiday name for date: ${match[1]}/${match[2]}/${match[3]}`);
     }
 
-    const isoDate = `${year}-${pad2(month)}-${pad2(day)}`;
+    const isoDate = `${match[1]}-${pad2(month)}-${pad2(day)}`;
     entries.push([isoDate, name]);
   }
 
