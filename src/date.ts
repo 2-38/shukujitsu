@@ -20,7 +20,9 @@ export function isValidCalendarDate(year: number, month: number, day: number): b
   if (month < 1 || month > 12 || day < 1 || day > 31) {
     return false;
   }
-  const d = new Date(Date.UTC(year, month - 1, day));
+  // Date.UTC treats years 0–99 as 1900–1999.
+  const d = new Date(0);
+  d.setUTCFullYear(year, month - 1, day);
   return (
     d.getUTCFullYear() === year &&
     d.getUTCMonth() + 1 === month &&
@@ -52,12 +54,12 @@ export function parseIsoDateUtcMs(isoDate: string): number {
   if (!isValidCalendarDate(year, month, day)) {
     throw new Error(`Invalid calendar date: ${isoDate}`);
   }
-  return Date.UTC(year, month - 1, day);
+  return new Date(0).setUTCFullYear(year, month - 1, day);
 }
 
 export function getTodayInJst(now: Date = new Date()): string {
   const jst = new Date(now.getTime() + JST_OFFSET_MS);
-  const year = jst.getUTCFullYear();
+  const year = String(jst.getUTCFullYear()).padStart(4, '0');
   const month = pad2(jst.getUTCMonth() + 1);
   const day = pad2(jst.getUTCDate());
   return `${year}-${month}-${day}`;
