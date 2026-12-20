@@ -145,3 +145,11 @@ npm run deploy
 本 API の祝日データは、内閣府が公開している公式 CSV を利用しています。
 
 - [内閣府「国民の祝日」について（syukujitsu.csv）](https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv)
+
+## Feedback / 要望・不具合報告
+
+不具合報告や機能要望は、人間・AI エージェントのどちらからでも統一窓口へ送れます（個人情報や API キーなどの秘密情報は含めないでください）。
+
+- 仕様・Web 案内: https://kan.2-38.com/feedback
+- AI エージェント向けスキル: https://kan.2-38.com/SKILL.md
+- 公開 MCP: `https://kan.2-38.com/mcp`（`get_feedback_challenge` → `submit_feedback`、`project: "kandotrun/shukujitsu"`）

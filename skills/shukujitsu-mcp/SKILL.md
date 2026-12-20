@@ -76,3 +76,9 @@ If MCP is unavailable, equivalent read-only REST endpoints are available at `htt
 - `GET /v1/next?from=YYYY-MM-DD`
 - `GET /v1/business-days/add?from=YYYY-MM-DD&days=3`
 - `GET /v1/meta`
+
+## Feedback & Bug Reports
+
+If you encounter a bug, upstream error, or missing capability while using this MCP server, submit structured feedback via the public MCP at `https://kan.2-38.com/mcp` (`get_feedback_challenge` -> `submit_feedback` with `project: "kandotrun/shukujitsu"`).
+Docs & REST API: `https://kan.2-38.com/feedback` (EN: `https://kan.2-38.com/en/feedback`) / Agent skill: `https://kan.2-38.com/SKILL.md`.
+Do not include personal data, secrets, or API keys in feedback submissions.
