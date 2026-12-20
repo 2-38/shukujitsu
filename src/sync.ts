@@ -6,7 +6,54 @@ export const KV_KEY = 'holidays:v1';
 export const USER_AGENT = 'shukujitsu.2-38.com/1.0';
 export const MIN_HOLIDAY_COUNT = 500;
 
-const CSV_ROW_RE = /^(\d{4})\/(\d{1,2})\/(\d{1,2})\s*,\s*(.+)$/;
+const CSV_DATE_RE = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/;
+
+function parseCsvFields(line: string): string[] | null {
+  const fields: string[] = [];
+  let i = 0;
+
+  while (true) {
+    while (i < line.length && (line[i] === ' ' || line[i] === '\t')) i++;
+
+    if (i < line.length && line[i] === '"') {
+      i++;
+      let value = '';
+      let closed = false;
+      while (i < line.length) {
+        const ch = line[i]!;
+        if (ch === '"') {
+          if (line[i + 1] === '"') {
+            value += '"';
+            i += 2;
+          } else {
+            closed = true;
+            i++;
+            break;
+          }
+        } else {
+          value += ch;
+          i++;
+        }
+      }
+      if (!closed) return null;
+      while (i < line.length && (line[i] === ' ' || line[i] === '\t')) i++;
+      if (i < line.length && line[i] !== ',') return null;
+      fields.push(value.trim());
+    } else {
+      const start = i;
+      while (i < line.length && line[i] !== ',') {
+        if (line[i] === '"') return null;
+        i++;
+      }
+      fields.push(line.slice(start, i).trim());
+    }
+
+    if (i === line.length) {
+      return fields;
+    }
+    i++;
+  }
+}
 
 export interface SyncOptions {
   fetchFn?: typeof fetch;
@@ -31,18 +78,27 @@ export function parseShiftJisCsv(
     const line = rawLine.trim();
     if (!line) continue;
 
+    const fields = parseCsvFields(line);
+
     if (!sawFirstNonEmpty) {
       sawFirstNonEmpty = true;
       // Strip header row (e.g. 国民の祝日・休日月日,国民の祝日・休日名称)
-      if (!CSV_ROW_RE.test(line)) {
-        if (!line.includes(',')) {
+      if (!fields || fields.length !== 2) {
+        throw new Error(`Malformed CSV header: ${line.slice(0, 80)}`);
+      }
+      if (!CSV_DATE_RE.test(fields[0]!)) {
+        if (!fields[0] || !fields[1]) {
           throw new Error(`Malformed CSV header: ${line.slice(0, 80)}`);
         }
         continue;
       }
     }
 
-    const match = CSV_ROW_RE.exec(line);
+    if (!fields || fields.length !== 2) {
+      throw new Error(`Malformed CSV row: ${line.slice(0, 80)}`);
+    }
+
+    const match = CSV_DATE_RE.exec(fields[0]!);
     if (!match) {
       throw new Error(`Malformed CSV row: ${line.slice(0, 80)}`);
     }
@@ -50,12 +106,7 @@ export function parseShiftJisCsv(
     const year = Number(match[1]);
     const month = Number(match[2]);
     const day = Number(match[3]);
-    let name = match[4]!.trim();
-
-    // Strip optional surrounding double quotes
-    if (name.startsWith('"') && name.endsWith('"') && name.length >= 2) {
-      name = name.slice(1, -1).replace(/""/g, '"').trim();
-    }
+    const name = fields[1]!;
 
     if (!isValidCalendarDate(year, month, day)) {
       throw new Error(`Invalid date in CSV row: ${match[1]}/${match[2]}/${match[3]}`);
