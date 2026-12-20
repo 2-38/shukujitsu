@@ -96,6 +96,12 @@ describe('API endpoints', () => {
         },
       ],
       repository: 'https://github.com/kandotrun/shukujitsu',
+      feedback: {
+        url: 'https://kan.2-38.com/feedback',
+        skillUrl: 'https://kan.2-38.com/SKILL.md',
+        mcpEndpoint: 'https://kan.2-38.com/mcp',
+        project: 'kandotrun/shukujitsu',
+      },
       tools: [
         'list_holidays',
         'check_date',

@@ -31,6 +31,12 @@ export function buildWellKnownMcp() {
       },
     ],
     repository: REPOSITORY_URL,
+    feedback: {
+      url: "https://kan.2-38.com/feedback",
+      skillUrl: "https://kan.2-38.com/SKILL.md",
+      mcpEndpoint: "https://kan.2-38.com/mcp",
+      project: "kandotrun/shukujitsu",
+    },
     tools: MCP_TOOLS.map((tool) => tool.name),
   };
 }
@@ -478,7 +484,8 @@ curl -s ${BASE_URL}/v1/raw.csv | head -n 5</code></pre>
     <footer>
       データ出典: <a href="${SOURCE_URL}" rel="noopener noreferrer">内閣府「国民の祝日」について（syukujitsu.csv）</a> ／
       JSON形式でエンドポイント一覧を取得するには <code>Accept: application/json</code> を指定してください。
-    </footer>
+        <p>Feedback / 要望・不具合報告: <a href="https://kan.2-38.com/feedback" target="_blank" rel="noopener noreferrer">kan.2-38.com/feedback</a>（AI エージェントは <a href="https://kan.2-38.com/SKILL.md" target="_blank" rel="noopener noreferrer">SKILL.md</a> / <code>https://kan.2-38.com/mcp</code>）</p>
+  </footer>
   </main>
   <script>
     document.querySelectorAll('.copy-btn').forEach((btn) => {
