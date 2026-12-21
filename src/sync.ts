@@ -1,4 +1,4 @@
-import { isValidCalendarDate, pad2 } from './date.js';
+import { isValidCalendarDate, isValidIsoDate, pad2 } from './date.js';
 import type { Env, HolidayStore } from './types.js';
 
 export const SOURCE_URL = 'https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv';
@@ -143,6 +143,55 @@ export function parseShiftJisCsv(
   };
 }
 
+function isValidHolidayStore(value: unknown): value is HolidayStore {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  const { holidays, etag, lastModified, syncedAt, sourceUrl, count, minDate, maxDate } = record;
+
+  if (!holidays || typeof holidays !== 'object' || Array.isArray(holidays)) {
+    return false;
+  }
+  const entries = Object.entries(holidays as Record<string, unknown>);
+  if (entries.length === 0) {
+    return false;
+  }
+  if (typeof count !== 'number' || !Number.isInteger(count) || count !== entries.length) {
+    return false;
+  }
+  if (typeof minDate !== 'string' || !isValidIsoDate(minDate)) {
+    return false;
+  }
+  if (typeof maxDate !== 'string' || !isValidIsoDate(maxDate) || minDate > maxDate) {
+    return false;
+  }
+  if (typeof syncedAt !== 'string' || syncedAt.trim().length === 0) {
+    return false;
+  }
+  if (typeof sourceUrl !== 'string' || sourceUrl.trim().length === 0) {
+    return false;
+  }
+  if (etag !== null && typeof etag !== 'string') {
+    return false;
+  }
+  if (lastModified !== null && typeof lastModified !== 'string') {
+    return false;
+  }
+
+  let hasMin = false;
+  let hasMax = false;
+  for (const [date, name] of entries) {
+    if (!isValidIsoDate(date)) return false;
+    if (typeof name !== 'string' || name.trim().length === 0) return false;
+    if (date < minDate || date > maxDate) return false;
+    if (date === minDate) hasMin = true;
+    if (date === maxDate) hasMax = true;
+  }
+
+  return hasMin && hasMax;
+}
+
 export async function readStoreFromKv(kv: KVNamespace): Promise<HolidayStore | null> {
   const raw = await kv.get(KV_KEY);
   if (!raw) return null;
@@ -152,18 +201,10 @@ export async function readStoreFromKv(kv: KVNamespace): Promise<HolidayStore | n
   } catch {
     return null;
   }
-  if (
-    !parsed ||
-    typeof parsed !== 'object' ||
-    Array.isArray(parsed) ||
-    !('holidays' in parsed) ||
-    !parsed.holidays ||
-    typeof parsed.holidays !== 'object' ||
-    Array.isArray(parsed.holidays)
-  ) {
+  if (!isValidHolidayStore(parsed)) {
     return null;
   }
-  return parsed as HolidayStore;
+  return parsed;
 }
 
 export async function syncHolidays(
@@ -225,7 +266,7 @@ export async function syncHolidays(
   return store;
 }
 
-let inFlightColdStart: Promise<HolidayStore> | null = null;
+const inFlightColdStarts = new WeakMap<KVNamespace, Promise<HolidayStore>>();
 
 /**
  * Retrieve cached holidays from KV, automatically syncing from upstream on cold start.
@@ -239,10 +280,12 @@ export async function getHolidaysStore(
     return existing;
   }
 
-  if (!inFlightColdStart) {
-    inFlightColdStart = syncHolidays(env, options).finally(() => {
-      inFlightColdStart = null;
+  let pending = inFlightColdStarts.get(env.SHUKUJITSU_KV);
+  if (!pending) {
+    pending = syncHolidays(env, options).finally(() => {
+      inFlightColdStarts.delete(env.SHUKUJITSU_KV);
     });
+    inFlightColdStarts.set(env.SHUKUJITSU_KV, pending);
   }
-  return inFlightColdStart;
+  return pending;
 }
