@@ -657,7 +657,23 @@ async function handleJsonRpcMessage(
         };
       }
 
-      const execution = await executeTool(params.name, rawArgs ?? {}, env, options);
+      let execution: Awaited<ReturnType<typeof executeTool>>;
+      try {
+        execution = await executeTool(params.name, rawArgs ?? {}, env, options);
+      } catch (err) {
+        console.error(`MCP tool execution error (${params.name}):`, err);
+        const detail = err instanceof Error && err.message.trim().length > 0 ? err.message : '';
+        const message = detail
+          ? `Failed to execute tool "${params.name}": ${detail}`
+          : `Failed to execute tool "${params.name}".`;
+        return {
+          response: {
+            jsonrpc: '2.0',
+            id,
+            result: toolError(message),
+          },
+        };
+      }
       if (!execution.found) {
         return {
           response: jsonRpcError(
@@ -715,12 +731,28 @@ export function mountMcpRoutes(app: Hono<{ Bindings: Env }>, options: McpOptions
         const responses: JsonRpcResponse[] = [];
         let negotiatedVersion: string | undefined;
         for (const item of body) {
-          const outcome = await handleJsonRpcMessage(item, c.env, options);
-          if (outcome.negotiatedVersion) {
-            negotiatedVersion = outcome.negotiatedVersion;
-          }
-          if (outcome.response !== null) {
-            responses.push(outcome.response);
+          try {
+            const outcome = await handleJsonRpcMessage(item, c.env, options);
+            if (outcome.negotiatedVersion) {
+              negotiatedVersion = outcome.negotiatedVersion;
+            }
+            if (outcome.response !== null) {
+              responses.push(outcome.response);
+            }
+          } catch (itemErr) {
+            console.error('MCP batch item error:', itemErr);
+            const itemId: JsonRpcId =
+              isPlainObject(item) &&
+              (typeof item.id === 'string' || typeof item.id === 'number' || item.id === null)
+                ? item.id
+                : null;
+            responses.push(
+              jsonRpcError(
+                itemId,
+                JSONRPC_INTERNAL_ERROR,
+                'Internal error while processing MCP request.',
+              ),
+            );
           }
         }
 
@@ -749,8 +781,13 @@ export function mountMcpRoutes(app: Hono<{ Bindings: Env }>, options: McpOptions
       return c.json(outcome.response, status);
     } catch (err) {
       console.error('MCP handler error:', err);
+      const fallbackId: JsonRpcId =
+        isPlainObject(body) &&
+        (typeof body.id === 'string' || typeof body.id === 'number' || body.id === null)
+          ? body.id
+          : null;
       return c.json(
-        jsonRpcError(null, JSONRPC_INTERNAL_ERROR, 'Internal error while processing MCP request.'),
+        jsonRpcError(fallbackId, JSONRPC_INTERNAL_ERROR, 'Internal error while processing MCP request.'),
         500,
       );
     }
