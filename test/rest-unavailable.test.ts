@@ -34,6 +34,7 @@ describe('REST endpoints when holiday data cannot be loaded', () => {
     expect(res.headers.get('Retry-After')).toBe('60');
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(res.headers.get('Access-Control-Expose-Headers')).toContain('Retry-After');
     const body = (await res.json()) as { error: string };
     expect(body.error).toMatch(/temporarily unavailable/i);
     // Upstream details must not leak to REST clients.

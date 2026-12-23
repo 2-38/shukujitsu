@@ -73,7 +73,7 @@ export function createApp(options: AppOptions = {}) {
       origin: '*',
       allowMethods: ['GET', 'HEAD', 'POST', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Accept', 'Mcp-Session-Id', 'MCP-Protocol-Version'],
-      exposeHeaders: ['Mcp-Session-Id', 'MCP-Protocol-Version'],
+      exposeHeaders: ['Mcp-Session-Id', 'MCP-Protocol-Version', 'Retry-After'],
     }),
   );
 
