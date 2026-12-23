@@ -13,7 +13,12 @@ import {
 import { buildApiDirectory, buildWellKnownMcp, renderDocsHtml } from './html.js';
 import { mountMcpRoutes } from './mcp.js';
 import { SKILL_MD } from './skill.js';
-import { getHolidaysStore, syncHolidays, type SyncOptions } from './sync.js';
+import {
+  HolidayStoreUnavailableError,
+  getHolidaysStore,
+  syncHolidays,
+  type SyncOptions,
+} from './sync.js';
 import type { Env, HolidayEntry } from './types.js';
 
 export const CACHE_LONG =
@@ -68,7 +73,7 @@ export function createApp(options: AppOptions = {}) {
       origin: '*',
       allowMethods: ['GET', 'HEAD', 'POST', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Accept', 'Mcp-Session-Id', 'MCP-Protocol-Version'],
-      exposeHeaders: ['Mcp-Session-Id', 'MCP-Protocol-Version'],
+      exposeHeaders: ['Mcp-Session-Id', 'MCP-Protocol-Version', 'Retry-After'],
     }),
   );
 
@@ -292,6 +297,13 @@ export function createApp(options: AppOptions = {}) {
   app.onError((err, c) => {
     console.error('Unhandled error:', err);
     c.header('Cache-Control', 'no-store');
+    if (err instanceof HolidayStoreUnavailableError) {
+      c.header('Retry-After', '60');
+      return c.json(
+        { error: 'Holiday data is temporarily unavailable. Please retry shortly.' },
+        503,
+      );
+    }
     return c.json({ error: 'Internal Server Error' }, 500);
   });
 
