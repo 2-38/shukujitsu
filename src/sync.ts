@@ -266,6 +266,20 @@ export async function syncHolidays(
   return store;
 }
 
+/**
+ * Thrown when no usable holiday data is cached in KV and the cold-start sync from
+ * the Cabinet Office failed. This is a transient upstream condition (HTTP 503),
+ * not a bug in the Worker. The message keeps the underlying cause for MCP tool
+ * results and logs; REST responses intentionally do not echo it.
+ */
+export class HolidayStoreUnavailableError extends Error {
+  constructor(cause: unknown) {
+    const detail = cause instanceof Error && cause.message.trim() ? cause.message : String(cause);
+    super(`Holiday data is temporarily unavailable: ${detail}`, { cause });
+    this.name = 'HolidayStoreUnavailableError';
+  }
+}
+
 const inFlightColdStarts = new WeakMap<KVNamespace, Promise<HolidayStore>>();
 
 /**
@@ -282,9 +296,13 @@ export async function getHolidaysStore(
 
   let pending = inFlightColdStarts.get(env.SHUKUJITSU_KV);
   if (!pending) {
-    pending = syncHolidays(env, options).finally(() => {
-      inFlightColdStarts.delete(env.SHUKUJITSU_KV);
-    });
+    pending = syncHolidays(env, options)
+      .catch((err: unknown): never => {
+        throw new HolidayStoreUnavailableError(err);
+      })
+      .finally(() => {
+        inFlightColdStarts.delete(env.SHUKUJITSU_KV);
+      });
     inFlightColdStarts.set(env.SHUKUJITSU_KV, pending);
   }
   return pending;

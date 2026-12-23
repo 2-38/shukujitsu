@@ -26,6 +26,7 @@
 | `GET` | `/.well-known/mcp.json` | MCP サーバー・スキルディスカバリメタデータ（JSON） |
 
 日付・年・営業日数パラメータが不正な場合（例: `2026-02-30`、4 桁以外の年、範囲外の `days`）は HTTP `400` を返します。
+KV に祝日データがなく、初回同期（内閣府 CSV の取得）も失敗した場合は、HTTP `503`（`Retry-After: 60`・`Cache-Control: no-store`）で一時的に利用できない旨を返します。時間をおいて再試行してください。MCP ツールでは同じ状況が `isError: true` のツール結果になります。
 
 ## MCP サーバー（Streamable HTTP）
 
